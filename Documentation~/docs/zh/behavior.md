@@ -1,0 +1,26 @@
+# 行为说明
+
+## 纯逻辑控制器
+
+`PerspectiveCamera` 和 `OrthographicCamera` 是可序列化的逻辑控制器，不自行驱动；由外部驱动器调用 `Configure`、`Process` 等方法。
+
+## Pivot 采样
+
+3D 导航中，驱动器在鼠标按下时通过光标射线采样 pivot。若射线未命中，则保持当前工作距离。2D 导航不需要射线采样。
+
+## 约束
+
+`Constraints` 提供共享世界约束：
+
+- `clampBaseElevation` - 保持相机高于基准高度。
+- `preventCollision` - 防止缩放/相机移动穿透碰撞体。
+
+俯仰角限制在模块级配置（Orbit/FlyingHammer），不是全局配置。启用限制时使用阻尼回弹，而非硬夹紧。
+
+## Focus
+
+`Focus` 是可序列化内联配置，支持聚焦到点、包围盒、GameObject 或 Transform，并可为 2D 设置正交尺寸。
+
+## 模块独立性
+
+Pan、Orbit、Zoom、FlyingHammer 可独立启用/禁用。在组合 `SceneCameraDriver` 中，2D 与 3D 模块状态分别保存。

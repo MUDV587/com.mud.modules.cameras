@@ -1,0 +1,49 @@
+{
+  "name": "com.mud.modules.cameras",
+  "version": "0.1.0",
+  "displayName": "MUD.Modules.Cameras",
+  "description": "Scene camera navigation for Unity with perspective/orthographic controllers, drivers, focus, and constrained navigation modes.",
+  "unity": "2022.3",
+  "license": "MIT",
+  "category": "Framework",
+  "type": "library",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MUDV587/com.mud.modules.cameras.git"
+  },
+  "documentationUrl": "https://mudv587.github.io/com.mud.modules.cameras/",
+  "changelogUrl": "https://github.com/MUDV587/com.mud.modules.cameras/blob/main/CHANGELOG.md",
+  "licensesUrl": "https://github.com/MUDV587/com.mud.modules.cameras/blob/main/LICENSE",
+  "keywords": [
+    "camera",
+    "scene-camera",
+    "navigation",
+    "orbit",
+    "pan",
+    "zoom",
+    "focus",
+    "runtime"
+  ],
+  "author": {
+    "name": "MUD",
+    "email": "1071458987@qq.com",
+    "url": "https://github.com/MUDV587"
+  },
+  "samples": [
+    {
+      "displayName": "Scene Camera Demo",
+      "description": "Combined 2D/3D scene camera driver with runtime mode switching and UI controls.",
+      "path": "Samples~/SceneCameraDemo"
+    },
+    {
+      "displayName": "Scene Camera 2D Example",
+      "description": "Orthographic 2D scene camera example.",
+      "path": "Samples~/SceneCamera2DExample"
+    },
+    {
+      "displayName": "Scene Camera 3D Example",
+      "description": "Perspective 3D scene camera example.",
+      "path": "Samples~/SceneCamera3DExample"
+    }
+  ]
+}
