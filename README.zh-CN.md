@@ -8,22 +8,13 @@ Unity 场景相机导航包，提供透视/正交控制器、驱动器、聚焦�
 
 - **双相机模式** - `PerspectiveCamera` 与 `OrthographicCamera` 逻辑控制器，由外部 `CameraDriver` 驱动。
 - **模块化导航** - Pan、Orbit、Zoom、FlyingHammer、Focus 模块，每个模块可独立开关。
-- **2D/3D 切换** - 同一相机可组合两种控制器并在运行时切换（见 `SceneCameraDriver` 示例）。
+- **2D/3D 切换** - 同一相机可组合两种控制器并在运行时切换（见 `SceneCameraSwitchDriver` 示例）。
+- **正交 ViewPlane** - `XY` 纯 2D（Z-roll 环绕/飞行、锁 Z 平移）与 `XZ` 俯视（yaw 环绕/飞行、锁 Y 平移）；FlyingHammer 下 Q/E 调整正交尺寸。
 - **3D Pivot 采样** - 鼠标按下时进行光标射线采样；未命中时保持当前工作距离。
 - **约束** - 可选基准高度限制与缩放碰撞防穿透；Orbit/FlyingHammer 各自独立的俯仰角限制与阻尼回弹。
 - **Focus 聚焦** - 平滑聚焦到点、包围盒、GameObject 或 Transform；支持正交尺寸聚焦。
 
 ## 预览
-
-### 3D Scene Camera
-
-![3D Scene Camera](Documentation~/docs/images/demo-3d.png)
-
-### 2D Scene Camera
-
-![2D Scene Camera](Documentation~/docs/images/demo-2d.png)
-
-### Scene Camera Demo
 
 ![Scene Camera Demo](Documentation~/docs/images/demo-scene-camera.png)
 
@@ -41,7 +32,7 @@ Unity 场景相机导航包，提供透视/正交控制器、驱动器、聚焦�
 4. 输入：
 
 ```text
-https://github.com/MUDV587/com.mud.modules.cameras.git#v0.1.0
+https://github.com/MUDV587/com.mud.modules.cameras.git#v0.1.1
 ```
 
 ### manifest.json
@@ -49,7 +40,7 @@ https://github.com/MUDV587/com.mud.modules.cameras.git#v0.1.0
 在 `Packages/manifest.json` 中添加：
 
 ```json
-"com.mud.modules.cameras": "https://github.com/MUDV587/com.mud.modules.cameras.git#v0.1.0"
+"com.mud.modules.cameras": "https://github.com/MUDV587/com.mud.modules.cameras.git#v0.1.1"
 ```
 
 ## 快速开始
@@ -77,42 +68,42 @@ public sealed class CameraExample : MonoBehaviour
         camera.ConstraintsModule.enabled = true;
         camera.ConstraintsModule.clampBaseElevation = true;
         camera.ConstraintsModule.preventCollision = true;
-
-        camera.OrbitModule.clampPitch = true;
-        camera.OrbitModule.minPitch = 0f;
-        camera.OrbitModule.maxPitch = 90f;
     }
 }
 ```
 
 ### 正交相机
 
-在正交 Camera 上添加 `OrthographicCameraDriver` 用于 2D 场景导航。
+在正交 Camera 上添加 `OrthographicCameraDriver`。将 `viewPlane` 设置为 `OrthographicCamera.ViewPlane.XY`（纯 2D）或 `XZ`（俯视导航）。
 
 ### 2D/3D 组合
 
-导入 **Scene Camera Demo** 示例，使用支持运行时模式切换的组合驱动。
+使用 `SceneCameraSwitchDriver`（包含在 Scene Camera Demo 示例中）组合两种控制器并在运行时切换：
 
-## 行为说明
+```csharp
+sceneCameraSwitchDriver.SetOrthographicMode(true);  // 2D
+sceneCameraSwitchDriver.SetOrthographicMode(false); // 3D
+```
 
-- **纯逻辑控制器**：`PerspectiveCamera` 和 `OrthographicCamera` 不自行驱动；由外部驱动器调用。
-- **3D Pivot 采样**：鼠标按下时用光标射线采样 pivot；未命中则保持当前工作距离。
-- **俯仰角限制**：Orbit 和 FlyingHammer 各自拥有独立的俯仰角限制配置。启用限制时使用阻尼回弹，而非硬夹紧。
-- **约束**：世界约束（基准高度、防碰撞）通过 `Constraints` 共享；俯仰角限制为模块级配置。
-- **Focus**：`Focus` 是可序列化内联配置，不是 ScriptableObject 资产。
+## 默认操作
+
+| 输入 | 动作 |
+|---|---|
+| 左键拖拽 | 平移 |
+| Alt + 右键 | 环绕（XZ: yaw，XY: Z-roll） |
+| 右键（WASD/QE） | 飞行漫游（XY: 屏幕移动 + Z-roll + Q/E 正交缩放；XZ: yaw + 移动 + Q/E 正交缩放） |
+| 滚轮 / Alt + 左键 | 缩放 |
+| F | 聚焦目标 |
+| Tab | 切换 2D/3D（Switch Demo） |
 
 ## 示例
 
-在 Package Manager 中导入示例：
+从 Package Manager 导入示例：
 
-- **Scene Camera Demo** - 2D/3D 组合场景相机驱动，支持运行时模式切换与 UI 控制。
-- **Scene Camera 2D Example** - 正交 2D 场景相机示例。
-- **Scene Camera 3D Example** - 透视 3D 场景相机示例。
-
-## 文档
-
-- **变更日志**: [CHANGELOG.md](./CHANGELOG.md)
+- **Scene Camera 3D Example** - 3D 透视相机示例，左侧参数面板（`SceneCamera3DDriver`、`SceneCamera3DDriverUI`）。
+- **Scene Camera 2D Example** - 2D 正交相机示例，支持 ViewPlane XY/XZ 与左侧参数面板（`SceneCamera2DDriver`、`SceneCamera2DDriverUI`）。
+- **Scene Camera Demo** - 2D/3D 组合示例，支持运行时切换、ViewPlane 与左侧参数面板（`SceneCameraSwitchDriver`、`SceneCameraSwitchDriverUI`）。
 
 ## 许可证
 
-MIT。见 [LICENSE](./LICENSE)。
+[MIT](./LICENSE)

@@ -24,7 +24,7 @@ namespace MUD.Modules.Cameras
             public void Configure(Context context)
             {
             }
-            public void Process(Context context)
+            public void Process(Context context, ViewPlane viewPlane)
             {
                 if (!enabled)
                 {
@@ -39,18 +39,24 @@ namespace MUD.Modules.Cameras
 
                 if (Input.GetMouseButton(1) && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt))
                 {
-                    Handle(context);
+                    Handle(context, viewPlane);
 
                     _lastMousePosition = Input.mousePosition;
                 }
             }
-            public void Handle(Context context)
+            public void Handle(Context context, ViewPlane viewPlane)
             {
                 var delta = Input.mousePosition - _lastMousePosition;
 
-                context.yaw += delta.x * sensitivity;
-
-                context.transform.localRotation = Quaternion.Euler(context.pitch, context.yaw, 0.0f);
+                if (viewPlane == ViewPlane.XY)
+                {
+                    context.transform.Rotate(0f, 0f, -delta.x * sensitivity, Space.Self);
+                }
+                else
+                {
+                    context.yaw += delta.x * sensitivity;
+                    context.transform.localRotation = Quaternion.Euler(context.pitch, context.yaw, 0.0f);
+                }
 
                 var speed = moveSpeed * Time.deltaTime;
                 var forward = Input.GetAxis("Vertical");
@@ -65,8 +71,13 @@ namespace MUD.Modules.Cameras
                     up -= 1.0f;
                 }
 
-                context.transform.position += context.transform.up * forward * speed;
-                context.transform.position += context.transform.right * right * speed;
+                var move = context.transform.up * forward * speed + context.transform.right * right * speed;
+                if (viewPlane == ViewPlane.XY)
+                {
+                    move.z = 0.0f;
+                }
+                context.transform.position += move;
+                context.pivot += move;
 
                 if (!Mathf.Approximately(up, 0.0f))
                 {

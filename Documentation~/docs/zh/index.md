@@ -8,10 +8,11 @@
 
 - 透视与正交逻辑控制器，由外部驱动器驱动
 - 模块化导航：Pan、Orbit、Zoom、FlyingHammer、Focus
+- 正交 ViewPlane：XY（纯 2D，Z-roll）与 XZ（俯视，yaw）
 - 同一相机运行时 2D/3D 模式切换
 - 光标射线 Pivot 采样，未命中保持当前工作距离
 - 世界约束与模块级俯仰角限制（阻尼回弹）
-- 可直接运行的 2D/3D/Demo 示例场景
+- 三个 Demo 示例，均带左侧参数面板
 
 ## 包信息
 

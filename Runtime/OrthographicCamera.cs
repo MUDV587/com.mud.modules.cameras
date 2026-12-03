@@ -7,6 +7,21 @@ namespace MUD.Modules.Cameras
     [Serializable]
     public partial class OrthographicCamera
     {
+        public enum ViewPlane
+        {
+            XY = 0,
+            XZ = 1,
+        }
+
+        [SerializeField]
+        protected ViewPlane _viewPlane = ViewPlane.XY;
+
+        public ViewPlane viewPlane
+        {
+            get { return _viewPlane; }
+            set { _viewPlane = value; }
+        }
+
         [SerializeField]
         protected Setting _settings;
 
@@ -111,10 +126,10 @@ namespace MUD.Modules.Cameras
                 return;
             }
 
-            _pan.Process(context);
-            _orbit.Process(context);
+            _pan.Process(context, _viewPlane);
+            _orbit.Process(context, _viewPlane);
             _zoom.Process(context);
-            _flyingHammer.Process(context);
+            _flyingHammer.Process(context, _viewPlane);
 
             context.ApplyBaseElevation();
         }
@@ -127,6 +142,7 @@ namespace MUD.Modules.Cameras
             }
 
             context.Store(ref _settings);
+            _settings.viewPlane = _viewPlane;
 
             _captured = true;
         }
@@ -135,12 +151,14 @@ namespace MUD.Modules.Cameras
             EnsureCaptured(context);
 
             context.Restore(_settings);
+            _viewPlane = _settings.viewPlane;
 
             context.ApplyPitchYaw();
         }
         public void RestoreDefaults(Context context)
         {
-            context.Restore(DefaultSetting());
+            var defaults = DefaultSetting();
+            context.Restore(defaults);
 
             if (_settings == null)
             {
@@ -148,6 +166,8 @@ namespace MUD.Modules.Cameras
             }
 
             context.Store(ref _settings);
+            _settings.viewPlane = defaults.viewPlane;
+            _viewPlane = defaults.viewPlane;
 
             _captured = true;
         }
@@ -156,8 +176,8 @@ namespace MUD.Modules.Cameras
         {
             return new Setting()
             {
-                position = new Vector3(0.0f, 10.0f, 0.0f),
-                rotation = new Vector3(90.0f, 0.0f, 0.0f),
+                position = new Vector3(0.0f, 0.0f, -10.0f),
+                rotation = Vector3.zero,
                 pivot = Vector3.zero,
                 distance = 10.0f,
                 orthographic = true,
@@ -165,6 +185,7 @@ namespace MUD.Modules.Cameras
                 orthographicSize = 10.0f,
                 nearClipPlane = -500.0f,
                 farClipPlane = 500.0f,
+                viewPlane = ViewPlane.XY,
             };
         }
 

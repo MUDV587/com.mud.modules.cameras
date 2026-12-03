@@ -8,22 +8,13 @@ Scene camera navigation for Unity with perspective/orthographic controllers, dri
 
 - **Dual Camera Modes** - `PerspectiveCamera` and `OrthographicCamera` logic controllers, driven externally by `CameraDriver`.
 - **Modular Navigation** - Pan, Orbit, Zoom, FlyingHammer, and Focus modules with per-module enable switches.
-- **2D/3D Switching** - Combine both controllers on one camera and switch at runtime (see `SceneCameraDriver` sample).
+- **2D/3D Switching** - Combine both controllers on one camera and switch at runtime (see `SceneCameraSwitchDriver` sample).
+- **Orthographic ViewPlane** - `XY` pure 2D (Z-roll orbit/fly, Z-locked pan) and `XZ` top-down (yaw orbit/fly, Y-locked pan); Q/E zooms orthographic size in FlyingHammer.
 - **3D Pivot Sampling** - Cursor raycast pivot sampling on mouse down; misses keep the current working distance.
 - **Constraints** - Optional base-elevation clamp and zoom collision prevention, plus independent Orbit/FlyingHammer pitch clamp with damping spring-back.
 - **Focus** - Smooth focus to point, bounds, GameObject, or Transform; supports orthographic size focus.
 
 ## Preview
-
-### 3D Scene Camera
-
-![3D Scene Camera](Documentation~/docs/images/demo-3d.png)
-
-### 2D Scene Camera
-
-![2D Scene Camera](Documentation~/docs/images/demo-2d.png)
-
-### Scene Camera Demo
 
 ![Scene Camera Demo](Documentation~/docs/images/demo-scene-camera.png)
 
@@ -41,15 +32,15 @@ Scene camera navigation for Unity with perspective/orthographic controllers, dri
 4. Enter:
 
 ```text
-https://github.com/MUDV587/com.mud.modules.cameras.git#v0.1.0
+https://github.com/MUDV587/com.mud.modules.cameras.git#v0.1.1
 ```
 
 ### manifest.json
 
-Add this entry to `Packages/manifest.json`:
+Add to `Packages/manifest.json`:
 
 ```json
-"com.mud.modules.cameras": "https://github.com/MUDV587/com.mud.modules.cameras.git#v0.1.0"
+"com.mud.modules.cameras": "https://github.com/MUDV587/com.mud.modules.cameras.git#v0.1.1"
 ```
 
 ## Quick Start
@@ -77,42 +68,42 @@ public sealed class CameraExample : MonoBehaviour
         camera.ConstraintsModule.enabled = true;
         camera.ConstraintsModule.clampBaseElevation = true;
         camera.ConstraintsModule.preventCollision = true;
-
-        camera.OrbitModule.clampPitch = true;
-        camera.OrbitModule.minPitch = 0f;
-        camera.OrbitModule.maxPitch = 90f;
     }
 }
 ```
 
 ### Orthographic Camera
 
-Add `OrthographicCameraDriver` to an orthographic Camera for 2D scene navigation.
+Add `OrthographicCameraDriver` to an orthographic Camera. Set `viewPlane` to `OrthographicCamera.ViewPlane.XY` for pure 2D or `XZ` for top-down navigation.
 
 ### Combined 2D/3D
 
-Import the **Scene Camera Demo** sample for a combined 2D/3D driver with runtime mode switching.
+Use `SceneCameraSwitchDriver` (included in the Scene Camera Demo sample) to combine both controllers and switch at runtime:
 
-## Behavior Notes
+```csharp
+sceneCameraSwitchDriver.SetOrthographicMode(true);  // 2D
+sceneCameraSwitchDriver.SetOrthographicMode(false); // 3D
+```
 
-- **Logic-only controllers**: `PerspectiveCamera` and `OrthographicCamera` do not self-drive; external drivers call them.
-- **3D pivot sampling**: On mouse down, a cursor ray samples a pivot; if it misses, the current working distance is kept.
-- **Pitch clamp**: Orbit and FlyingHammer each have independent pitch clamp settings. When clamped, they use damping spring-back instead of hard snapping.
-- **Constraints**: World constraints (base elevation, collision prevention) are shared through `Constraints`; pitch clamp is per-module.
-- **Focus**: `Focus` is a serializable inline configuration, not a ScriptableObject asset.
+## Default Controls
+
+| Input | Action |
+|---|---|
+| LMB drag | Pan |
+| Alt + RMB | Orbit (XZ: yaw, XY: Z-roll) |
+| RMB (WASD/QE) | FlyingHammer (XY: screen move + Z-roll + Q/E ortho zoom; XZ: yaw + move + Q/E ortho zoom) |
+| Scroll / Alt + LMB | Zoom |
+| F | Focus target |
+| Tab | Toggle 2D/3D (Switch Demo) |
 
 ## Samples
 
 Import samples from Package Manager:
 
-- **Scene Camera Demo** - Combined 2D/3D scene camera driver with runtime mode switching and UI controls.
-- **Scene Camera 2D Example** - Orthographic 2D scene camera example.
-- **Scene Camera 3D Example** - Perspective 3D scene camera example.
-
-## Documentation
-
-- **Changelog**: [CHANGELOG.md](./CHANGELOG.md)
+- **Scene Camera 3D Example** - Perspective 3D scene camera demo with left parameter panel (`SceneCamera3DDriver`, `SceneCamera3DDriverUI`).
+- **Scene Camera 2D Example** - Orthographic 2D scene camera demo with ViewPlane XY/XZ and left parameter panel (`SceneCamera2DDriver`, `SceneCamera2DDriverUI`).
+- **Scene Camera Demo** - Combined 2D/3D demo with runtime mode switching, ViewPlane, and left parameter panel (`SceneCameraSwitchDriver`, `SceneCameraSwitchDriverUI`).
 
 ## License
 
-MIT. See [LICENSE](./LICENSE).
+[MIT](./LICENSE)

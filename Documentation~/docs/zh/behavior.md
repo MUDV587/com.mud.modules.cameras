@@ -2,7 +2,14 @@
 
 ## 纯逻辑控制器
 
-`PerspectiveCamera` 和 `OrthographicCamera` 是可序列化的逻辑控制器，不自行驱动；由外部驱动器调用 `Configure`、`Process` 等方法。
+`PerspectiveCamera` 与 `OrthographicCamera` 是可序列化的逻辑控制器，不自行驱动；由外部驱动器调用 `Configure`、`Process` 等方法。
+
+## 正交 ViewPlane
+
+`OrthographicCamera` 支持 `ViewPlane.XY` 与 `ViewPlane.XZ`：
+
+- **XY**：纯 2D 正视图。Pan 锁 Z，Orbit/FlyingHammer 鼠标旋转为 Z-roll，FlyingHammer WASD 在屏幕平面移动，Q/E 调整正交尺寸。
+- **XZ**：俯视图。Pan 锁 Y，Orbit/FlyingHammer 鼠标旋转为 yaw。
 
 ## Pivot 采样
 
@@ -23,4 +30,4 @@
 
 ## 模块独立性
 
-Pan、Orbit、Zoom、FlyingHammer 可独立启用/禁用。在组合 `SceneCameraDriver` 中，2D 与 3D 模块状态分别保存。
+Pan、Orbit、Zoom、FlyingHammer 可独立启用/禁用。在组合 `SceneCameraSwitchDriver` 中，2D 与 3D 模块状态分别保存。

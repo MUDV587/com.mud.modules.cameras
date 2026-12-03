@@ -21,6 +21,8 @@ namespace MUD.Modules.Cameras
         public float nearClipPlane;
         public float farClipPlane;
 
+        public OrthographicCamera.ViewPlane viewPlane = OrthographicCamera.ViewPlane.XY;
+
         public void Copy(Setting setting)
         {
             setting.position = position;
@@ -36,6 +38,8 @@ namespace MUD.Modules.Cameras
 
             setting.nearClipPlane = nearClipPlane;
             setting.farClipPlane = farClipPlane;
+
+            setting.viewPlane = viewPlane;
         }
         public Setting Clone()
         {
@@ -54,6 +58,8 @@ namespace MUD.Modules.Cameras
 
                 nearClipPlane = nearClipPlane,
                 farClipPlane = farClipPlane,
+
+                viewPlane = viewPlane,
             };
         }
     }

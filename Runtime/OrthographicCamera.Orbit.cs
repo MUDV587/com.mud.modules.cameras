@@ -19,7 +19,7 @@ namespace MUD.Modules.Cameras
             public void Configure(Context context)
             {
             }
-            public void Process(Context context)
+            public void Process(Context context, ViewPlane viewPlane)
             {
                 if (!enabled)
                 {
@@ -33,19 +33,24 @@ namespace MUD.Modules.Cameras
 
                 if (Input.GetMouseButton(1) && (Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt)))
                 {
-                    Handle(context);
+                    Handle(context, viewPlane);
 
                     _lastMousePosition = Input.mousePosition;
                 }
             }
-            public void Handle(Context context)
+            public void Handle(Context context, ViewPlane viewPlane)
             {
                 var delta = Input.mousePosition - _lastMousePosition;
 
+                if (viewPlane == ViewPlane.XY)
+                {
+                    context.transform.Rotate(0f, 0f, -delta.x * sensitivity, Space.Self);
+                    context.ApplyPivot();
+                    return;
+                }
+
                 context.yaw += delta.x * sensitivity;
-
                 context.transform.localRotation = Quaternion.Euler(context.pitch, context.yaw, 0.0f);
-
                 context.Apply(true);
             }
         }

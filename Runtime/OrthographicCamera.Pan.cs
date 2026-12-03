@@ -21,7 +21,7 @@ namespace MUD.Modules.Cameras
             public void Configure(Context context)
             {
             }
-            public void Process(Context context)
+            public void Process(Context context, ViewPlane viewPlane)
             {
                 if (!enabled)
                 {
@@ -41,12 +41,12 @@ namespace MUD.Modules.Cameras
                         return;
                     }
 
-                    Handle(context);
+                    Handle(context, viewPlane);
 
                     _lastMousePosition = Input.mousePosition;
                 }
             }
-            public void Handle(Context context)
+            public void Handle(Context context, ViewPlane viewPlane)
             {
                 var delta = Input.mousePosition - _lastMousePosition;
 
@@ -55,7 +55,10 @@ namespace MUD.Modules.Cameras
                 var offset = -context.transform.right * (delta.x * worldPerPixel * speed) - context.transform.up * (delta.y * worldPerPixel * speed);
                 if (lockToPlane)
                 {
-                    offset.y = 0.0f;
+                    if (viewPlane == ViewPlane.XY)
+                        offset.z = 0.0f;
+                    else
+                        offset.y = 0.0f;
                 }
 
                 context.transform.position += offset;

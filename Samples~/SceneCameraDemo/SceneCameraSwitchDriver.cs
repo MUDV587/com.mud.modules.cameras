@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace MUD.Modules.Cameras
 {
-    public class SceneCameraDriver : CameraDriver
+    public class SceneCameraSwitchDriver : CameraDriver
     {
         [SerializeField]
         protected PerspectiveCamera _perspective = new PerspectiveCamera();

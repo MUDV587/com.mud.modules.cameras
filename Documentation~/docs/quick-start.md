@@ -29,15 +29,15 @@ public sealed class CameraExample : MonoBehaviour
 
 ## Orthographic Camera
 
-Add `OrthographicCameraDriver` to an orthographic Camera for 2D scene navigation.
+Add `OrthographicCameraDriver` to an orthographic Camera for 2D scene navigation. Set `viewPlane` to `XY` (pure 2D) or `XZ` (top-down).
 
 ## Combined 2D/3D
 
-Use `SceneCameraDriver` (included in the Scene Camera Demo sample) to combine both controllers and switch at runtime:
+Use `SceneCameraSwitchDriver` (included in the Scene Camera Demo sample) to combine both controllers and switch at runtime:
 
 ```csharp
-sceneCameraDriver.SetOrthographicMode(true);  // 2D
-sceneCameraDriver.SetOrthographicMode(false); // 3D
+sceneCameraSwitchDriver.SetOrthographicMode(true);  // 2D
+sceneCameraSwitchDriver.SetOrthographicMode(false); // 3D
 ```
 
 ## Default Controls
@@ -45,7 +45,8 @@ sceneCameraDriver.SetOrthographicMode(false); // 3D
 | Input | Action |
 |---|---|
 | LMB drag | Pan |
-| Alt + RMB | Orbit |
-| RMB (WASD/QE) | FlyingHammer |
+| Alt + RMB | Orbit (XZ: yaw, XY: Z-roll) |
+| RMB (WASD/QE) | FlyingHammer (XY: screen move + Z-roll + Q/E ortho zoom; XZ: yaw + move + Q/E ortho zoom) |
 | Scroll / Alt + LMB | Zoom |
 | F | Focus target |
+| Tab | Toggle 2D/3D (Switch Demo) |
