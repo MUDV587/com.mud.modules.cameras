@@ -21,41 +21,49 @@ namespace MUD.Modules.Cameras
             [NonSerialized]
             protected Vector3 _lastMousePosition;
 
-            public void Configure(Context context)
+            public void Clear(Context context)
             {
+                _lastMousePosition = context.mousePosition;
             }
             public void Process(Context context, ViewPlane viewPlane)
             {
                 if (!enabled)
                 {
+                    _lastMousePosition = context.mousePosition;
                     return;
                 }
 
-                if (Input.GetMouseButtonDown(1) && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt))
+                var altPressed = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
+                var rightButtonValid = context.IsMouseButtonValid(1);
+
+                if (Input.GetMouseButtonDown(1) && !altPressed && rightButtonValid)
                 {
-                    context.ApplyPitchYaw();
-                    _lastMousePosition = Input.mousePosition;
+                    ApplyPitchYaw(context, viewPlane);
+                    _lastMousePosition = context.mousePosition;
                 }
 
-                if (Input.GetMouseButton(1) && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt))
+                if (Input.GetMouseButton(1) && !altPressed && rightButtonValid)
                 {
                     Handle(context, viewPlane);
 
-                    _lastMousePosition = Input.mousePosition;
+                    _lastMousePosition = context.mousePosition;
                 }
             }
             public void Handle(Context context, ViewPlane viewPlane)
             {
-                var delta = Input.mousePosition - _lastMousePosition;
+                var delta = context.mousePosition - _lastMousePosition;
 
                 if (viewPlane == ViewPlane.XY)
                 {
-                    context.transform.Rotate(0f, 0f, -delta.x * sensitivity, Space.Self);
+                    context.pitch = 0.0f;
+                    context.yaw -= delta.x * sensitivity;
+                    context.transform.rotation = Quaternion.Euler(0.0f, 0.0f, context.yaw);
                 }
                 else
                 {
+                    context.pitch = 90.0f;
                     context.yaw += delta.x * sensitivity;
-                    context.transform.localRotation = Quaternion.Euler(context.pitch, context.yaw, 0.0f);
+                    context.transform.rotation = Quaternion.Euler(90.0f, context.yaw, 0.0f);
                 }
 
                 var speed = moveSpeed * Time.deltaTime;
@@ -76,8 +84,11 @@ namespace MUD.Modules.Cameras
                 {
                     move.z = 0.0f;
                 }
+                else
+                {
+                    move.y = 0.0f;
+                }
                 context.transform.position += move;
-                context.pivot += move;
 
                 if (!Mathf.Approximately(up, 0.0f))
                 {

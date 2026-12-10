@@ -11,8 +11,8 @@ Unity 场景相机导航包，提供透视/正交控制器、驱动器、聚焦�
 - **2D/3D 切换** - 同一相机可组合两种控制器并在运行时切换（见 `SceneCameraSwitchDriver` 示例）。
 - **正交 ViewPlane** - `XY` 纯 2D（Z-roll 环绕/飞行、锁 Z 平移）与 `XZ` 俯视（yaw 环绕/飞行、锁 Y 平移）；FlyingHammer 下 Q/E 调整正交尺寸。
 - **3D Pivot 采样** - 鼠标按下时进行光标射线采样；未命中时保持当前工作距离。
-- **约束** - 可选基准高度限制与缩放碰撞防穿透；Orbit/FlyingHammer 各自独立的俯仰角限制与阻尼回弹。
-- **Focus 聚焦** - 平滑聚焦到点、包围盒、GameObject 或 Transform；支持正交尺寸聚焦。
+- **约束** - 可选碰撞防穿透；Orbit/FlyingHammer 各自独立的俯仰角限制与阻尼回弹。
+- **Focus 聚焦** - 平滑聚焦到点、Bounds、renderer/collider 包围盒、GameObject 或 Transform；支持正交尺寸聚焦。
 
 ## 预览
 
@@ -21,6 +21,13 @@ Unity 场景相机导航包，提供透视/正交控制器、驱动器、聚焦�
 ## 环境要求
 
 - Unity **2022.3 LTS** 或更高版本。
+
+## 环境要求
+
+- Unity **2022.3 LTS** 或更高版本。
+- 启用 **Legacy Input Manager**（Active Input Handling = Input Manager (Old) 或 Both）。包内读取 `UnityEngine.Input` 的鼠标按键、`KeyCode.Q/E`、`Input.mouseScrollDelta` 以及 `Horizontal` / `Vertical` 轴。
+- Unity Physics、Unity UI / EventSystems 与 UGUI（已声明为 package 依赖）。
+- 示例额外需要 TextMeshPro。
 
 ## 安装
 
@@ -32,7 +39,7 @@ Unity 场景相机导航包，提供透视/正交控制器、驱动器、聚焦�
 4. 输入：
 
 ```text
-https://github.com/MUDV587/com.mud.modules.cameras.git#v0.1.1
+https://github.com/MUDV587/com.mud.modules.cameras.git#v0.2.0
 ```
 
 ### manifest.json
@@ -40,10 +47,24 @@ https://github.com/MUDV587/com.mud.modules.cameras.git#v0.1.1
 在 `Packages/manifest.json` 中添加：
 
 ```json
-"com.mud.modules.cameras": "https://github.com/MUDV587/com.mud.modules.cameras.git#v0.1.1"
+"com.mud.modules.cameras": "https://github.com/MUDV587/com.mud.modules.cameras.git#v0.2.0"
 ```
 
 ## 快速开始
+
+### Inspector 配置
+
+`CameraDriver` 不会在运行时创建引用。请在 Inspector 中赋值：
+
+- `_context.camera` - 同一 GameObject 上的 `Camera`
+- `_context.transform` - 该相机的 `Transform`
+- `_context.layerMask` - pivot 采样与碰撞使用的层
+- 控制器的 `_settings` - 当前相机快照
+- 控制器的 `_defaultSettings` - Reset 使用的快照
+- 控制器模块（`_pan`、`_orbit`、`_zoom`、`_flyingHammer`，透视还有 `_constraints`）
+- `_focus`
+
+保留 `_autoConfigure` 会在 `Awake` 自动配置；取消勾选则由你手动调用 `Configure`。缺少引用会直接抛 `NullReferenceException`，不会静默创建。
 
 ### 透视相机
 
@@ -65,16 +86,15 @@ public sealed class CameraExample : MonoBehaviour
         }
 
         var camera = driver.GetPerspectiveCamera();
-        camera.ConstraintsModule.enabled = true;
-        camera.ConstraintsModule.clampBaseElevation = true;
-        camera.ConstraintsModule.preventCollision = true;
+        camera.constraints.enabled = true;
+        camera.constraints.preventCollision = true;
     }
 }
 ```
 
 ### 正交相机
 
-在正交 Camera 上添加 `OrthographicCameraDriver`。将 `viewPlane` 设置为 `OrthographicCamera.ViewPlane.XY`（纯 2D）或 `XZ`（俯视导航）。
+在正交 Camera 上添加 `OrthographicCameraDriver`。将 `viewPlane` 设置为 `ViewPlane.XY`（纯 2D）或 `XZ`（俯视导航）。
 
 ### 2D/3D 组合
 

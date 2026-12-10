@@ -8,10 +8,15 @@ namespace MUD.Modules.Cameras
     {
         [SerializeField]
         protected Context _context;
+        public Context context
+        {
+            get { return _context; }
+        }
 
-        protected bool _inputValid = true;
-        protected Rect _screen;
+        [SerializeField]
+        protected bool _autoConfigure = true;
 
+        private bool _mouseInsideRect;
         protected abstract bool IsOrthographic
         {
             get;
@@ -19,6 +24,12 @@ namespace MUD.Modules.Cameras
 
         protected virtual void Configure(Context context)
         {
+            CancelFocus();
+        }
+        protected void ApplyProjection(Context context, Settings settings)
+        {
+            context.camera.orthographic = IsOrthographic;
+            settings.orthographic = IsOrthographic;
         }
         protected abstract void Process(Context context);
 
@@ -28,96 +39,102 @@ namespace MUD.Modules.Cameras
 
         public abstract void RestoreDefaults();
 
-        public Context GetContext()
-        {
-            return _context;
-        }
-
         protected virtual void Awake()
         {
-            EnsureContext();
-
-            _context.camera.orthographic = IsOrthographic;
-
-            _screen = new Rect(0.0f, 0.0f, Screen.width, Screen.height);
-
-            Configure(_context);
+            if (_autoConfigure)
+            {
+                Configure(_context);
+            }
         }
 
         protected virtual void LateUpdate()
         {
+            _context.mousePosition = Input.mousePosition;
+
             ProcessFocus(_context);
+            var isFocusing = IsFocusing();
 
-            _screen.width = Screen.width;
-            _screen.height = Screen.height;
+            var cameraRect = _context.camera.pixelRect;
+            var mouseButtonValid = _context.mouseButtonValid;
 
-            if (!_screen.Contains(Input.mousePosition))
+            if (!cameraRect.Contains(_context.mousePosition))
             {
-                Input.ResetInputAxes();
+                _mouseInsideRect = false;
 
-                if (!Input.GetMouseButton(0) &&
-                    !Input.GetMouseButton(1) &&
-                    !Input.GetMouseButton(2))
+                for (int button = 0; button < 3; button++)
                 {
-                    _inputValid = true;
+                    mouseButtonValid[button] = false;
                 }
 
                 return;
             }
 
-            if (Input.GetMouseButtonUp(0) ||
-                Input.GetMouseButtonUp(1) ||
-                Input.GetMouseButtonUp(2))
+            if (!_mouseInsideRect)
             {
-                _inputValid = true;
+                _mouseInsideRect = true;
+                ResetInputState();
             }
-            else if (Input.GetMouseButtonDown(0) ||
-                Input.GetMouseButtonDown(1) ||
-                Input.GetMouseButtonDown(2))
-            {
-                _inputValid = !_context.IsPointerOverUI;
 
-                if (_inputValid && !IsOrthographic)
+            var anyButtonHeld = false;
+            var anyButtonValid = false;
+            var validDownButton = -1;
+
+            for (int button = 0; button < 3; button++)
+            {
+                var buttonDown = Input.GetMouseButtonDown(button);
+                var buttonHeld = Input.GetMouseButton(button);
+
+                anyButtonHeld |= buttonHeld;
+
+                if (buttonDown)
                 {
-                    _context.SamplePivot(Input.mousePosition);
+                    mouseButtonValid[button] = !_context.IsPointerOverUI;
+
+                    if (mouseButtonValid[button] && validDownButton < 0)
+                    {
+                        validDownButton = button;
+                    }
+                }
+
+                if (buttonHeld && mouseButtonValid[button])
+                {
+                    anyButtonValid = true;
                 }
             }
 
-            if (!_inputValid)
+            var inputValid = !anyButtonHeld || anyButtonValid;
+
+            if (validDownButton >= 0 && !IsOrthographic && !isFocusing)
+            {
+                _context.SamplePivot(_context.mousePosition);
+            }
+
+            if (!inputValid || isFocusing)
             {
                 return;
             }
 
             Process(_context);
         }
-
-        public void Reconfigure()
+        protected virtual bool IsFocusing()
         {
-            EnsureContext();
-
-            _context.camera.orthographic = IsOrthographic;
-
-            Configure(_context);
+            return false;
         }
-
-        protected void EnsureContext()
+        protected virtual void ResetInputState()
         {
-            if (_context == null)
+        }
+        protected void ResetInput()
+        {
+            var mouseButtonValid = _context.mouseButtonValid;
+            for (int button = 0; button < mouseButtonValid.Length; button++)
             {
-                _context = new Context();
+                mouseButtonValid[button] = true;
             }
-            if (_context.camera == null)
-            {
-                _context.camera = GetComponent<Camera>();
-            }
-            if (_context.transform == null)
-            {
-                _context.transform = transform;
-            }
-            if (_context.distance <= 0.0f)
-            {
-                _context.SamplePivot();
-            }
+
+            ResetInputState();
+        }
+        protected virtual void CancelFocus()
+        {
         }
     }
 }

@@ -9,48 +9,58 @@ namespace MUD.Modules.Cameras
         [Serializable]
         public class Orbit
         {
-            protected const string INPUT_MOUSE_X = "Mouse X";
-            protected const string INPUT_MOUSE_Y = "Mouse Y";
-
             public bool enabled = true;
 
-            public float speed = 7.0f;
+            public float sensitivity = 0.2f;
             public bool clampPitch = false;
             public float minPitch = -89.0f;
             public float maxPitch = 89.0f;
             public float springStiffness = 12.0f;
             public float maxOvershoot = 5.0f;
 
-            public void Configure(Context context)
+            [NonSerialized]
+            protected Vector3 _lastMousePosition;
+
+            public void Clear(Context context)
             {
+                _lastMousePosition = context.mousePosition;
             }
             public void Process(Context context)
             {
                 if (!enabled)
                 {
+                    _lastMousePosition = context.mousePosition;
                     return;
                 }
 
-                if (Input.GetMouseButtonDown(1) && (Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt)))
+                var altPressed = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
+                var rightButtonValid = context.IsMouseButtonValid(1);
+
+                if (Input.GetMouseButtonDown(1) && altPressed && rightButtonValid)
                 {
-                    context.ApplyPitchYaw();
+                    ApplyPitchYaw(context);
+                    _lastMousePosition = context.mousePosition;
                 }
 
-                if (Input.GetMouseButton(1) && (Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt)))
+                if (Input.GetMouseButton(1) && altPressed && rightButtonValid)
                 {
                     Handle(context);
+
+                    _lastMousePosition = context.mousePosition;
                 }
             }
             public void Handle(Context context)
             {
-                context.yaw += Input.GetAxis(INPUT_MOUSE_X) * speed;
+                var delta = context.mousePosition - _lastMousePosition;
 
-                var nextPitch = context.pitch - Input.GetAxis(INPUT_MOUSE_Y) * speed;
+                context.yaw += delta.x * sensitivity;
+
+                var nextPitch = context.pitch - delta.y * sensitivity;
                 context.pitch = clampPitch ? ApplySpringPitchLimit(nextPitch, minPitch, maxPitch, springStiffness, maxOvershoot) : nextPitch;
 
-                context.transform.localRotation = Quaternion.Euler(context.pitch, context.yaw, 0.0f);
+                context.transform.rotation = Quaternion.Euler(context.pitch, context.yaw, 0.0f);
 
-                context.Apply(true);
+                context.Apply();
             }
 
             protected static float ApplySpringPitchLimit(float nextPitch, float min, float max, float stiffness, float maxOvershoot)

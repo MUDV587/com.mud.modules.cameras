@@ -6,40 +6,23 @@ namespace MUD.Modules.Cameras
     public class OrthographicCameraDriver : CameraDriver
     {
         [SerializeField]
-        protected OrthographicCamera _orthographic = new OrthographicCamera();
+        protected OrthographicCamera _orthographic;
 
         [SerializeField]
         protected Focus _focus;
 
-        protected override bool IsOrthographic
-        {
-            get
-            {
-                return true;
-            }
-        }
-
-        protected override void Awake()
-        {
-            if (_orthographic == null)
-            {
-                _orthographic = new OrthographicCamera();
-            }
-            if (_focus == null)
-            {
-                _focus = new Focus();
-            }
-
-            base.Awake();
-        }
+        protected override bool IsOrthographic => true;
 
         protected override void Configure(Context context)
         {
-            _orthographic.Configure(context);
-            _orthographic.EnsureCaptured(context);
+            base.Configure(context);
+
             _orthographic.Restore(context);
 
-            _orthographic.Valid = true;
+            // A restored snapshot must not change this driver's projection mode.
+            ApplyProjection(context, _orthographic.GetSettings());
+
+            _orthographic.valid = true;
         }
         protected override void Process(Context context)
         {
@@ -47,66 +30,53 @@ namespace MUD.Modules.Cameras
         }
         protected override void ProcessFocus(Context context)
         {
-            if (_focus != null)
-            {
-                _focus.Process(context);
-            }
+            _focus.Process(context);
+        }
+        protected override bool IsFocusing()
+        {
+            return _focus.enabled && _focus.IsFocusing;
+        }
+        protected override void ResetInputState()
+        {
+            _orthographic.Clear(_context);
+        }
+        protected override void CancelFocus()
+        {
+            _focus.Cancel();
         }
 
         public override void RestoreDefaults()
         {
-            if (_context == null)
-            {
-                return;
-            }
-
             _orthographic.RestoreDefaults(_context);
+            ApplyProjection(_context, _orthographic.GetSettings());
+            _focus.Cancel();
+            ResetInput();
         }
 
         public OrthographicCamera GetOrthographicCamera()
         {
             return _orthographic;
         }
-        public Focus GetFocus()
-        {
-            return _focus;
-        }
 
         #region Focus
         public void FocusTo(Vector3 target)
         {
-            if (_focus == null)
-            {
-                return;
-            }
-
             _focus.FocusTo(_context, target);
         }
         public void FocusTo(Vector3 target, float distance)
         {
-            if (_focus == null)
-            {
-                return;
-            }
-
             _focus.FocusTo(_context, target, distance);
         }
         public void FocusTo(GameObject target)
         {
-            if (_focus == null)
-            {
-                return;
-            }
-
+            _focus.FocusTo(_context, target);
+        }
+        public void FocusTo(Bounds target)
+        {
             _focus.FocusTo(_context, target);
         }
         public void FocusTo(Transform target)
         {
-            if (_focus == null)
-            {
-                return;
-            }
-
             _focus.FocusTo(_context, target);
         }
         #endregion

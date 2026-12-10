@@ -13,15 +13,13 @@ namespace MUD.Modules.Cameras
 
         public float defaultDistance = 10.0f;
 
-        public LayerMask layerMask;
+        public LayerMask layerMask = Physics.AllLayers;
 
         [NonSerialized]
         public Vector3 pivot;
 
         [NonSerialized]
         public float distance;
-
-        public float baseElevation = 0.0f;
 
         [NonSerialized]
         public Constraints constraints;
@@ -32,6 +30,17 @@ namespace MUD.Modules.Cameras
         [NonSerialized]
         public float pitch = 0.0f;
 
+        [NonSerialized]
+        public bool[] mouseButtonValid = new bool[3] { true, true, true };
+
+        [NonSerialized]
+        public Vector3 mousePosition;
+
+        public bool IsMouseButtonValid(int button)
+        {
+            return mouseButtonValid[button];
+        }
+
         public bool IsPointerOverUI
         {
             get
@@ -40,88 +49,13 @@ namespace MUD.Modules.Cameras
             }
         }
 
-        public void Apply(bool applyBaseElevation)
+        public void Apply()
         {
-            transform.position = CalculateCameraPosition(applyBaseElevation);
-            if (applyBaseElevation)
-            {
-                ApplyBaseElevationConstraint();
-            }
+            transform.position = CalculateCameraPosition();
         }
         public void ApplyPivot()
         {
             pivot = transform.position + transform.forward * distance;
-        }
-        public void ApplyBaseElevation()
-        {
-            ApplyBaseElevationConstraint();
-        }
-        public bool IsBaseElevationConstraintEnabled()
-        {
-            // Perspective-only: 2D orthographic has different elevation semantics and is not constrained here.
-            return constraints != null && constraints.enabled && constraints.clampBaseElevation && !camera.orthographic;
-        }
-        public void ApplyBaseElevationConstraint()
-        {
-            if (!IsBaseElevationConstraintEnabled())
-            {
-                return;
-            }
-
-            if (transform.position.y >= baseElevation)
-            {
-                return;
-            }
-
-            var forward = transform.forward;
-            if (forward.y > 0.0001f)
-            {
-                var maxDistance = (pivot.y - baseElevation) / forward.y;
-                if (maxDistance > 0.01f)
-                {
-                    distance = Mathf.Min(distance, maxDistance);
-                    distance = Mathf.Max(distance, 0.01f);
-                    transform.position = pivot - forward * distance;
-                    if (transform.position.y >= baseElevation - 0.0001f)
-                    {
-                        return;
-                    }
-                }
-            }
-
-            var position = transform.position;
-            position.y = baseElevation;
-            transform.position = position;
-            distance = Mathf.Max(Vector3.Dot(pivot - transform.position, forward), 0.01f);
-        }
-        public void ApplyPitchYaw()
-        {
-            var eulerAngles = transform.eulerAngles;
-            var p = eulerAngles.x;
-            var y = eulerAngles.y;
-
-            if (eulerAngles.z > 90.0f && eulerAngles.z < 270.0f)
-            {
-                p = 180.0f - p;
-                y += 180.0f;
-            }
-
-            if (p > 180.0f)
-            {
-                p -= 360.0f;
-            }
-
-            if (y > 180.0f)
-            {
-                y -= 360.0f;
-            }
-            else if (y < -180.0f)
-            {
-                y += 360.0f;
-            }
-
-            pitch = p;
-            yaw = y;
         }
         public void SamplePivot()
         {
@@ -134,7 +68,8 @@ namespace MUD.Modules.Cameras
             if (Physics.Raycast(ray, out raycastHit, Mathf.Infinity, layerMask, QueryTriggerInteraction.Ignore))
             {
                 pivot = raycastHit.point;
-                distance = Mathf.Max(Vector3.Dot(raycastHit.point - origin, direction), 0.01f);
+                var measuredDistance = Vector3.Dot(raycastHit.point - origin, direction);
+                distance = measuredDistance > 0.01f ? measuredDistance : 0.01f;
             }
             else
             {
@@ -151,8 +86,16 @@ namespace MUD.Modules.Cameras
 
             if (Physics.Raycast(ray, out raycastHit, Mathf.Infinity, layerMask, QueryTriggerInteraction.Ignore))
             {
-                pivot = raycastHit.point;
-                distance = Mathf.Max(Vector3.Dot(raycastHit.point - transform.position, transform.forward), 0.01f);
+                // Keep the pivot on the current viewing axis. Context represents an orbit
+                // pivot as pivot == position + forward * distance; an off-axis hit cannot
+                // satisfy that invariant while leaving the camera untouched.
+                var origin = transform.position;
+                var forward = transform.forward;
+                var measuredDistance = Vector3.Dot(raycastHit.point - origin, forward);
+                var projectedDistance = measuredDistance > 0.01f ? measuredDistance : 0.01f;
+
+                pivot = origin + forward * projectedDistance;
+                distance = projectedDistance;
                 return true;
             }
 
@@ -161,11 +104,12 @@ namespace MUD.Modules.Cameras
             distance = keepDistance;
             return false;
         }
-        public Vector3 CalculateCameraPosition(bool applyBaseElevation)
+        public Vector3 CalculateCameraPosition()
         {
-            return transform.localRotation * Vector3.back * distance + pivot;
+            // World-space camera placement; do not use localRotation when parents are rotated.
+            return transform.rotation * Vector3.back * distance + pivot;
         }
-        public void Store(ref Setting setting)
+        public void Store(Settings setting)
         {
             setting.position = transform.position;
             setting.rotation = transform.eulerAngles;
@@ -181,10 +125,10 @@ namespace MUD.Modules.Cameras
             setting.nearClipPlane = camera.nearClipPlane;
             setting.farClipPlane = camera.farClipPlane;
         }
-        public void Restore(Setting setting)
+        public void Restore(Settings setting)
         {
-            camera.transform.position = setting.position;
-            camera.transform.eulerAngles = setting.rotation;
+            transform.position = setting.position;
+            transform.eulerAngles = setting.rotation;
 
             pivot = setting.pivot;
             distance = setting.distance;
@@ -193,7 +137,7 @@ namespace MUD.Modules.Cameras
 
             camera.fieldOfView = setting.fieldOfView;
             camera.orthographicSize = setting.orthographicSize;
-
+            
             camera.nearClipPlane = setting.nearClipPlane;
             camera.farClipPlane = setting.farClipPlane;
         }

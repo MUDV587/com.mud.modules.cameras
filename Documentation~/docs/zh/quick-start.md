@@ -1,5 +1,19 @@
 # 快速开始
 
+## Inspector 配置
+
+`CameraDriver` 不会在运行时创建引用。请在 Inspector 中赋值：
+
+- `_context.camera` - 同一 GameObject 上的 `Camera`
+- `_context.transform` - 该相机的 `Transform`
+- `_context.layerMask` - pivot 采样与碰撞使用的层
+- 控制器的 `_settings` - 当前相机快照
+- 控制器的 `_defaultSettings` - Reset 使用的快照
+- 控制器模块（`_pan`、`_orbit`、`_zoom`、`_flyingHammer`，透视还有 `_constraints`）
+- `_focus`
+
+保留 `_autoConfigure` 会在 `Awake` 自动配置；取消勾选则由你手动调用 `Configure`。缺少引用会直接抛 `NullReferenceException`，不会静默创建。
+
 ## 透视相机
 
 在 Camera 上添加 `PerspectiveCameraDriver`：
@@ -20,9 +34,8 @@ public sealed class CameraExample : MonoBehaviour
         }
 
         var camera = driver.GetPerspectiveCamera();
-        camera.ConstraintsModule.enabled = true;
-        camera.ConstraintsModule.clampBaseElevation = true;
-        camera.ConstraintsModule.preventCollision = true;
+        camera.constraints.enabled = true;
+        camera.constraints.preventCollision = true;
     }
 }
 ```

@@ -7,11 +7,12 @@ namespace MUD.Modules.Cameras
     [Serializable]
     public partial class Focus
     {
-        protected readonly static int rs_IgnoreBounds = 1 << 9;
+        protected const int IgnoreBoundsRenderingLayer = 1 << 9;
 
         public bool enabled = true;
 
-        public float speed = 0.05f;
+        // Duration in seconds; larger values focus more slowly.
+        public float duration = 0.05f;
         public float defaultDistance = 10.0f;
 
         protected bool _focusing;
@@ -23,19 +24,31 @@ namespace MUD.Modules.Cameras
         protected float _targetOrthographicSize;
         protected float _lastOrthographicSize;
 
-        public void Configure(Context context)
+        public void Cancel()
         {
+            _focusing = false;
+            _progress = 0.0f;
+        }
+        public bool IsFocusing
+        {
+            get { return _focusing; }
         }
         public void Process(Context context)
         {
-            if (!enabled || !_focusing)
+            if (!enabled)
+            {
+                Cancel();
+                return;
+            }
+
+            if (!_focusing)
             {
                 return;
             }
 
             _progress += Time.deltaTime;
-            var duration = Mathf.Max(speed, 0.0001f);
-            var t = Mathf.Clamp01(_progress / duration);
+            var durationSeconds = Mathf.Max(duration, 0.0001f);
+            var t = Mathf.Clamp01(_progress / durationSeconds);
             context.transform.position = Vector3.Lerp(_lastPosition, _targetPosition, t);
 
             if (context.camera.orthographic)
@@ -53,15 +66,10 @@ namespace MUD.Modules.Cameras
                 else
                 {
                     context.distance = Mathf.Max(Vector3.Dot(context.pivot - context.transform.position, context.transform.forward), 0.01f);
-                    context.ApplyBaseElevationConstraint();
                 }
 
                 _focusing = false;
             }
-        }
-        public void Handle(Context context)
-        {
-
         }
         public void FocusTo(Context context, Vector3 target)
         {
@@ -73,15 +81,37 @@ namespace MUD.Modules.Cameras
         }
         public void FocusTo(Context context, GameObject target)
         {
+            if (target == null)
+            {
+                return;
+            }
+
             FocusToInternal(context, target.transform);
         }
         public void FocusTo(Context context, Transform target)
         {
             FocusToInternal(context, target);
         }
+        public void FocusTo(Context context, Bounds target)
+        {
+            FocusToInternal(context, target);
+        }
         protected void FocusToInternal(Context context, Transform target)
         {
-            var bounds = CalculateBounds(target);
+            if (!enabled || target == null)
+            {
+                return;
+            }
+
+            FocusToInternal(context, CalculateBounds(target));
+        }
+        protected void FocusToInternal(Context context, Bounds bounds)
+        {
+            if (!enabled)
+            {
+                return;
+            }
+
             var center = bounds.center;
 
             if (context.camera.orthographic)
@@ -115,31 +145,15 @@ namespace MUD.Modules.Cameras
             context.distance = Mathf.Max(distance, 0.01f);
 
             var constraints = context.constraints;
-            if (constraints != null && constraints.enabled)
+            if (constraints != null && constraints.enabled && constraints.preventCollision)
             {
-                if (constraints.preventCollision)
+                var direction = -context.transform.forward;
+                if (direction.sqrMagnitude > 0.0001f)
                 {
-                    var direction = -context.transform.forward;
-                    if (direction.sqrMagnitude > 0.0001f)
+                    var ray = new Ray(context.pivot, direction.normalized);
+                    if (Physics.Raycast(ray, out var hit, context.distance + constraints.collisionPadding, context.layerMask, QueryTriggerInteraction.Ignore))
                     {
-                        var ray = new Ray(context.pivot, direction.normalized);
-                        if (Physics.Raycast(ray, out var hit, context.distance + constraints.collisionPadding, context.layerMask, QueryTriggerInteraction.Ignore))
-                        {
-                            context.distance = Mathf.Max(hit.distance - constraints.collisionPadding, 0.01f);
-                        }
-                    }
-                }
-
-                if (constraints.clampBaseElevation)
-                {
-                    var forward = context.transform.forward;
-                    if (forward.y > 0.0001f)
-                    {
-                        var maxDistanceByGround = (context.pivot.y - context.baseElevation) / forward.y;
-                        if (maxDistanceByGround > 0.01f)
-                        {
-                            context.distance = Mathf.Min(context.distance, maxDistanceByGround);
-                        }
+                        context.distance = Mathf.Max(hit.distance - constraints.collisionPadding, 0.01f);
                     }
                 }
             }
@@ -147,11 +161,7 @@ namespace MUD.Modules.Cameras
             _lastPosition = context.transform.position;
             _lastOrthographicSize = context.camera.orthographicSize;
             _targetOrthographicSize = context.camera.orthographicSize;
-            _targetPosition = context.CalculateCameraPosition(false);
-            if (constraints != null && constraints.enabled && constraints.clampBaseElevation && _targetPosition.y < context.baseElevation)
-            {
-                _targetPosition.y = context.baseElevation;
-            }
+            _targetPosition = context.CalculateCameraPosition();
             _progress = 0.0f;
             _focusing = true;
         }
@@ -164,7 +174,6 @@ namespace MUD.Modules.Cameras
 
             context.pivot = target;
             context.distance = Mathf.Max(context.distance, defaultDistance);
-            context.camera.orthographicSize = context.camera.orthographicSize;
 
             _lastPosition = context.transform.position;
             _lastOrthographicSize = context.camera.orthographicSize;
@@ -182,39 +191,34 @@ namespace MUD.Modules.Cameras
         }
         protected virtual Bounds CalculateBounds(Transform transform)
         {
-            var renderers = transform.GetComponentsInChildren<Renderer>();
-            if (renderers == null || renderers.Length == 0)
-            {
-                return new Bounds(transform.position, Vector3.zero);
-            }
+            var bounds = new Bounds();
+            var hasBounds = false;
 
-            Bounds bounds = new Bounds(transform.position, Vector3.zero);
+            var renderers = transform.GetComponentsInChildren<Renderer>();
             foreach (var renderer in renderers)
             {
-                if (!renderer.enabled)
+                if (!renderer.enabled || renderer is ParticleSystemRenderer)
                 {
                     continue;
                 }
 
-                if (renderer is ParticleSystemRenderer)
+                if ((renderer.renderingLayerMask & IgnoreBoundsRenderingLayer) != 0)
                 {
                     continue;
                 }
 
-                if ((renderer.renderingLayerMask & rs_IgnoreBounds) != 0)
+                if (!hasBounds)
                 {
-                    continue;
+                    bounds = renderer.bounds;
+                    hasBounds = true;
                 }
-
-                bounds.Encapsulate(renderer.bounds);
+                else
+                {
+                    bounds.Encapsulate(renderer.bounds);
+                }
             }
 
             var colliders = transform.GetComponentsInChildren<Collider>();
-            if (colliders.Length == 0 || colliders.Length == 0)
-            {
-                return bounds;
-            }
-
             foreach (var collider in colliders)
             {
                 if (!collider.enabled)
@@ -222,25 +226,86 @@ namespace MUD.Modules.Cameras
                     continue;
                 }
 
-                bounds.Encapsulate(collider.bounds);
+                if (!hasBounds)
+                {
+                    bounds = collider.bounds;
+                    hasBounds = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(collider.bounds);
+                }
+            }
+
+            if (!hasBounds)
+            {
+                return new Bounds(transform.position, Vector3.zero);
             }
 
             return bounds;
         }
         protected float CalculateMinDistanceToBounds(Camera camera, Bounds bounds)
         {
-            var frustumHeight = Mathf.Max(Mathf.Max(bounds.size.x, bounds.size.y), bounds.size.z);
-            var distance = frustumHeight * 0.5f / Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            var forward = camera.transform.forward;
+            var right = camera.transform.right;
+            var up = camera.transform.up;
+            var halfVerticalTan = Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            var aspect = camera.aspect > 0.01f ? camera.aspect : 1.0f;
+            var halfHorizontalTan = halfVerticalTan * aspect;
 
-            return distance;
+            if (halfVerticalTan < 0.0001f || halfHorizontalTan < 0.0001f)
+            {
+                return bounds.extents.magnitude;
+            }
+
+            var min = bounds.min;
+            var max = bounds.max;
+            var center = bounds.center;
+            var minDistance = 0.0f;
+
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = new Vector3(
+                    (i & 1) == 0 ? min.x : max.x,
+                    (i & 2) == 0 ? min.y : max.y,
+                    (i & 4) == 0 ? min.z : max.z);
+                var offset = corner - center;
+                var depthOffset = Vector3.Dot(offset, forward);
+                var horizontalOffset = Mathf.Abs(Vector3.Dot(offset, right));
+                var verticalOffset = Mathf.Abs(Vector3.Dot(offset, up));
+
+                var requiredByHorizontal = horizontalOffset / halfHorizontalTan - depthOffset;
+                var requiredByVertical = verticalOffset / halfVerticalTan - depthOffset;
+                minDistance = Mathf.Max(minDistance, Mathf.Max(requiredByHorizontal, requiredByVertical));
+            }
+
+            return Mathf.Max(minDistance, 0.0f);
         }
         protected float CalculateOrthographicSize(Camera camera, Bounds bounds)
         {
             var aspect = camera.aspect > 0.01f ? camera.aspect : 1.0f;
-            var sizeY = bounds.extents.y;
-            var sizeX = bounds.extents.x / aspect;
-            var sizeZ = bounds.extents.z;
-            var size = Mathf.Max(sizeY, sizeX, sizeZ, 0.5f);
+            var right = camera.transform.right;
+            var up = camera.transform.up;
+            var min = bounds.min;
+            var max = bounds.max;
+            var center = bounds.center;
+            var halfWidth = 0.0f;
+            var halfHeight = 0.0f;
+
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = new Vector3(
+                    (i & 1) == 0 ? min.x : max.x,
+                    (i & 2) == 0 ? min.y : max.y,
+                    (i & 4) == 0 ? min.z : max.z);
+                var offset = corner - center;
+                halfWidth = Mathf.Max(halfWidth, Mathf.Abs(Vector3.Dot(offset, right)));
+                halfHeight = Mathf.Max(halfHeight, Mathf.Abs(Vector3.Dot(offset, up)));
+            }
+
+            var size = Mathf.Max(
+                Mathf.Max(halfHeight, halfWidth / aspect),
+                0.5f);
 
             return size * 1.2f;
         }

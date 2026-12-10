@@ -12,7 +12,7 @@
 4. Enter:
 
 ```text
-https://github.com/MUDV587/com.mud.modules.cameras.git#v0.1.0
+https://github.com/MUDV587/com.mud.modules.cameras.git#v0.2.0
 ```
 
 ## manifest.json
@@ -20,5 +20,5 @@ https://github.com/MUDV587/com.mud.modules.cameras.git#v0.1.0
 Add this entry to `Packages/manifest.json`:
 
 ```json
-"com.mud.modules.cameras": "https://github.com/MUDV587/com.mud.modules.cameras.git#v0.1.0"
+"com.mud.modules.cameras": "https://github.com/MUDV587/com.mud.modules.cameras.git#v0.2.0"
 ```

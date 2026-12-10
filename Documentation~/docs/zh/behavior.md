@@ -17,16 +17,17 @@
 
 ## 约束
 
-`Constraints` 提供共享世界约束：
+`Constraints` 为 `PerspectiveCamera` 提供世界约束：
 
-- `clampBaseElevation` - 保持相机高于基准高度。
 - `preventCollision` - 防止缩放/相机移动穿透碰撞体。
+
+`OrthographicCamera` 会清空 `Context.constraints`，没有 Constraints 模块。
 
 俯仰角限制在模块级配置（Orbit/FlyingHammer），不是全局配置。启用限制时使用阻尼回弹，而非硬夹紧。
 
 ## Focus
 
-`Focus` 是可序列化内联配置，支持聚焦到点、包围盒、GameObject 或 Transform，并可为 2D 设置正交尺寸。
+`Focus` 是可序列化内联配置，支持聚焦到点、Bounds、renderer/collider 包围盒、GameObject 或 Transform，并可为 2D 设置正交尺寸。
 
 ## 模块独立性
 

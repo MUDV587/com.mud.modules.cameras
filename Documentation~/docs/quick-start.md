@@ -1,5 +1,19 @@
 # Quick Start
 
+## Inspector Setup
+
+`CameraDriver` does not create references at runtime. In the Inspector assign:
+
+- `_context.camera` - the `Camera` on the same GameObject.
+- `_context.transform` - that camera's `Transform`.
+- `_context.layerMask` - layers used by pivot sampling and collision.
+- Controller `_settings` - the current camera snapshot.
+- Controller `_defaultSettings` - the snapshot used by Reset.
+- The controller modules (`_pan`, `_orbit`, `_zoom`, `_flyingHammer`, and Perspective `_constraints`).
+- `_focus`.
+
+Leave `_autoConfigure` enabled to configure in `Awake`, or disable it and call `Configure` yourself. Missing references throw a `NullReferenceException` instead of being created silently.
+
 ## Perspective Camera
 
 Add `PerspectiveCameraDriver` to a Camera:
@@ -20,9 +34,8 @@ public sealed class CameraExample : MonoBehaviour
         }
 
         var camera = driver.GetPerspectiveCamera();
-        camera.ConstraintsModule.enabled = true;
-        camera.ConstraintsModule.clampBaseElevation = true;
-        camera.ConstraintsModule.preventCollision = true;
+        camera.constraints.enabled = true;
+        camera.constraints.preventCollision = true;
     }
 }
 ```

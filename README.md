@@ -11,8 +11,8 @@ Scene camera navigation for Unity with perspective/orthographic controllers, dri
 - **2D/3D Switching** - Combine both controllers on one camera and switch at runtime (see `SceneCameraSwitchDriver` sample).
 - **Orthographic ViewPlane** - `XY` pure 2D (Z-roll orbit/fly, Z-locked pan) and `XZ` top-down (yaw orbit/fly, Y-locked pan); Q/E zooms orthographic size in FlyingHammer.
 - **3D Pivot Sampling** - Cursor raycast pivot sampling on mouse down; misses keep the current working distance.
-- **Constraints** - Optional base-elevation clamp and zoom collision prevention, plus independent Orbit/FlyingHammer pitch clamp with damping spring-back.
-- **Focus** - Smooth focus to point, bounds, GameObject, or Transform; supports orthographic size focus.
+- **Constraints** - Optional zoom / camera collision prevention, plus independent Orbit/FlyingHammer pitch clamp with damping spring-back.
+- **Focus** - Smooth focus to point, `Bounds`, renderer/collider bounds, GameObject, or Transform; supports orthographic size focus.
 
 ## Preview
 
@@ -21,6 +21,9 @@ Scene camera navigation for Unity with perspective/orthographic controllers, dri
 ## Requirements
 
 - Unity **2022.3 LTS** or newer.
+- **Legacy Input Manager** enabled (Unity project **Active Input Handling** = **Input Manager (Old)** or **Both**). The package reads `UnityEngine.Input` mouse buttons, `KeyCode.Q/E`, `Input.mouseScrollDelta`, and the `Horizontal` / `Vertical` axes.
+- Unity Physics, Unity UI / EventSystems, and UGUI (declared package dependencies).
+- Shipped samples additionally require TextMeshPro.
 
 ## Installation
 
@@ -32,7 +35,7 @@ Scene camera navigation for Unity with perspective/orthographic controllers, dri
 4. Enter:
 
 ```text
-https://github.com/MUDV587/com.mud.modules.cameras.git#v0.1.1
+https://github.com/MUDV587/com.mud.modules.cameras.git#v0.2.0
 ```
 
 ### manifest.json
@@ -40,10 +43,24 @@ https://github.com/MUDV587/com.mud.modules.cameras.git#v0.1.1
 Add to `Packages/manifest.json`:
 
 ```json
-"com.mud.modules.cameras": "https://github.com/MUDV587/com.mud.modules.cameras.git#v0.1.1"
+"com.mud.modules.cameras": "https://github.com/MUDV587/com.mud.modules.cameras.git#v0.2.0"
 ```
 
 ## Quick Start
+
+### Inspector Setup
+
+`CameraDriver` does not create references at runtime. In the Inspector assign:
+
+- `_context.camera` - the `Camera` on the same GameObject.
+- `_context.transform` - that camera's `Transform`.
+- `_context.layerMask` - layers used by pivot sampling and collision.
+- Controller `_settings` - the current camera snapshot.
+- Controller `_defaultSettings` - the snapshot used by Reset.
+- The controller modules (`_pan`, `_orbit`, `_zoom`, `_flyingHammer`, and Perspective `_constraints`).
+- `_focus`.
+
+Leave `_autoConfigure` enabled to configure in `Awake`, or disable it and call `Configure` yourself. Missing references throw a `NullReferenceException` instead of being created silently.
 
 ### Perspective Camera
 
@@ -65,16 +82,15 @@ public sealed class CameraExample : MonoBehaviour
         }
 
         var camera = driver.GetPerspectiveCamera();
-        camera.ConstraintsModule.enabled = true;
-        camera.ConstraintsModule.clampBaseElevation = true;
-        camera.ConstraintsModule.preventCollision = true;
+        camera.constraints.enabled = true;
+        camera.constraints.preventCollision = true;
     }
 }
 ```
 
 ### Orthographic Camera
 
-Add `OrthographicCameraDriver` to an orthographic Camera. Set `viewPlane` to `OrthographicCamera.ViewPlane.XY` for pure 2D or `XZ` for top-down navigation.
+Add `OrthographicCameraDriver` to an orthographic Camera. Set `viewPlane` to `ViewPlane.XY` for pure 2D or `XZ` for top-down navigation.
 
 ### Combined 2D/3D
 

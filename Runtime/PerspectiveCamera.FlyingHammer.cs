@@ -23,38 +23,43 @@ namespace MUD.Modules.Cameras
             [NonSerialized]
             protected Vector3 _lastMousePosition;
 
-            public void Configure(Context context)
+            public void Clear(Context context)
             {
+                _lastMousePosition = context.mousePosition;
             }
             public void Process(Context context)
             {
                 if (!enabled)
                 {
+                    _lastMousePosition = context.mousePosition;
                     return;
                 }
 
-                if (Input.GetMouseButtonDown(1) && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt))
+                var altPressed = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
+                var rightButtonValid = context.IsMouseButtonValid(1);
+
+                if (Input.GetMouseButtonDown(1) && !altPressed && rightButtonValid)
                 {
-                    context.ApplyPitchYaw();
-                    _lastMousePosition = Input.mousePosition;
+                    ApplyPitchYaw(context);
+                    _lastMousePosition = context.mousePosition;
                 }
 
-                if (Input.GetMouseButton(1) && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt))
+                if (Input.GetMouseButton(1) && !altPressed && rightButtonValid)
                 {
                     Handle(context);
 
-                    _lastMousePosition = Input.mousePosition;
+                    _lastMousePosition = context.mousePosition;
                 }
             }
             public void Handle(Context context)
             {
-                var delta = Input.mousePosition - _lastMousePosition;
+                var delta = context.mousePosition - _lastMousePosition;
 
                 context.yaw += delta.x * sensitivity;
                 var nextPitch = context.pitch - delta.y * sensitivity;
                 context.pitch = clampPitch ? ApplySpringPitchLimit(nextPitch, minPitch, maxPitch, springStiffness, maxOvershoot) : nextPitch;
 
-                context.transform.localRotation = Quaternion.Euler(context.pitch, context.yaw, 0.0f);
+                context.transform.rotation = Quaternion.Euler(context.pitch, context.yaw, 0.0f);
 
                 var constraints = context.constraints;
                 var speed = moveSpeed * Time.deltaTime;
@@ -91,18 +96,7 @@ namespace MUD.Modules.Cameras
 
                 context.transform.position += move;
 
-                if (constraints != null && constraints.enabled && constraints.clampBaseElevation)
-                {
-                    var position = context.transform.position;
-                    position.y = Mathf.Max(position.y, context.baseElevation);
-                    context.transform.position = position;
-                }
-
                 context.ApplyPivot();
-                if (constraints != null && constraints.enabled && constraints.clampBaseElevation)
-                {
-                    context.ApplyBaseElevationConstraint();
-                }
             }
 
             protected static float ApplySpringPitchLimit(float nextPitch, float min, float max, float stiffness, float maxOvershoot)

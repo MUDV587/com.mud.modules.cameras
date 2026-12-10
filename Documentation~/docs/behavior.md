@@ -17,16 +17,17 @@ For 3D navigation, the driver samples a pivot by cursor raycast on mouse down. I
 
 ## Constraints
 
-`Constraints` provides shared world constraints:
+`Constraints` provides shared world constraints for `PerspectiveCamera`:
 
-- `clampBaseElevation` - keeps the camera above a base elevation.
 - `preventCollision` - prevents zoom/camera movement from penetrating colliders.
+
+`OrthographicCamera` clears `Context.constraints`; it has no Constraints module.
 
 Pitch clamp is configured per module (Orbit/FlyingHammer), not globally. When clamped, pitch uses damping spring-back instead of hard snapping.
 
 ## Focus
 
-`Focus` is a serializable inline configuration. It supports focusing to point, bounds, GameObject, or Transform, and can set orthographic size for 2D.
+`Focus` is a serializable inline configuration. It supports focusing to point, `Bounds`, renderer/collider bounds, GameObject, or Transform, and can set orthographic size for 2D.
 
 ## Module Independence
 

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace MUD.Modules.Cameras
 {
     [Serializable]
-    public class Setting
+    public class Settings
     {
         public Vector3 position;
         public Vector3 rotation;
@@ -21,29 +21,29 @@ namespace MUD.Modules.Cameras
         public float nearClipPlane;
         public float farClipPlane;
 
-        public OrthographicCamera.ViewPlane viewPlane = OrthographicCamera.ViewPlane.XY;
+        public ViewPlane viewPlane = ViewPlane.XY;
 
-        public void Copy(Setting setting)
+        public void CopyTo(Settings target)
         {
-            setting.position = position;
-            setting.rotation = rotation;
+            target.position = position;
+            target.rotation = rotation;
 
-            setting.pivot = pivot;
-            setting.distance = distance;
+            target.pivot = pivot;
+            target.distance = distance;
 
-            setting.orthographic = orthographic;    
+            target.orthographic = orthographic;
 
-            setting.fieldOfView = fieldOfView;
-            setting.orthographicSize = orthographicSize;
+            target.fieldOfView = fieldOfView;
+            target.orthographicSize = orthographicSize;
 
-            setting.nearClipPlane = nearClipPlane;
-            setting.farClipPlane = farClipPlane;
+            target.nearClipPlane = nearClipPlane;
+            target.farClipPlane = farClipPlane;
 
-            setting.viewPlane = viewPlane;
+            target.viewPlane = viewPlane;
         }
-        public Setting Clone()
+        public Settings Clone()
         {
-            return new Setting()
+            return new Settings()
             {
                 position = position,
                 rotation = rotation,

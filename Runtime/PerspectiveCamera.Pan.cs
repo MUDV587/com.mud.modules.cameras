@@ -16,13 +16,15 @@ namespace MUD.Modules.Cameras
             [NonSerialized]
             protected float _timeout = 0.0f;
             [NonSerialized]
-            protected float _thershold = 0.1f;
+            protected float _threshold = 0.1f;
 
             [NonSerialized]
             protected Vector3 _lastMousePosition;
 
-            public void Configure(Context context)
+            public void Clear(Context context)
             {
+                _timeout = 0.0f;
+                _lastMousePosition = context.mousePosition;
             }
             public void Process(Context context)
             {
@@ -31,74 +33,53 @@ namespace MUD.Modules.Cameras
                     return;
                 }
 
-                if (Input.GetMouseButtonDown(0))
-                {
-                    _timeout = Time.realtimeSinceStartup + _thershold;
+                var leftButtonValid = context.IsMouseButtonValid(0);
 
-                    _lastMousePosition = Input.mousePosition;
+                if (Input.GetMouseButtonDown(0) && leftButtonValid)
+                {
+                    _timeout = Time.realtimeSinceStartup + _threshold;
+
+                    _lastMousePosition = context.mousePosition;
                 }
                 else if (Input.GetMouseButtonUp(0))
                 {
                     _timeout = 0;
                 }
-                else if (Input.GetMouseButton(0))
+                else if (Input.GetMouseButton(0) && leftButtonValid)
                 {
+                    var mousePosition = context.mousePosition;
+
                     if (Time.realtimeSinceStartup < _timeout)
                     {
+                        _lastMousePosition = mousePosition;
                         return;
                     }
 
                     if (Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt))
                     {
+                        _lastMousePosition = mousePosition;
                         return;
                     }
 
                     Handle(context);
 
-                    _lastMousePosition = Input.mousePosition;
+                    _lastMousePosition = mousePosition;
                 }
             }
             public void Handle(Context context)
             {
-                var delta = Input.mousePosition - _lastMousePosition;
-
+                var mousePosition = context.mousePosition;
+                var lastMousePosition = _lastMousePosition;
                 var effectiveDistance = Mathf.Max(context.distance, minEffectiveDistance);
-                delta.x = ScreenToWorldDistance(context, delta.x, effectiveDistance);
-                delta.y = ScreenToWorldDistance(context, delta.y, effectiveDistance);
 
-                var offset = -context.transform.right * delta.x - context.transform.up * delta.y;
+                var lastScreenPosition = new Vector3(lastMousePosition.x, lastMousePosition.y, effectiveDistance);
+                var currentScreenPosition = new Vector3(mousePosition.x, mousePosition.y, effectiveDistance);
+                var lastWorldPosition = context.camera.ScreenToWorldPoint(lastScreenPosition);
+                var currentWorldPosition = context.camera.ScreenToWorldPoint(currentScreenPosition);
+                var offset = lastWorldPosition - currentWorldPosition;
 
                 context.transform.position += offset;
                 context.pivot += offset;
-
-                var constraints = context.constraints;
-                if (constraints != null && constraints.enabled && constraints.clampBaseElevation)
-                {
-                    var minY = Mathf.Min(context.transform.position.y, context.pivot.y);
-                    if (minY < context.baseElevation)
-                    {
-                        var lift = context.baseElevation - minY;
-                        context.transform.position += Vector3.up * lift;
-                        context.pivot += Vector3.up * lift;
-                    }
-                }
-            }
-            protected float ScreenToWorldDistance(Context context, float screenDistance, float distanceFromCamera)
-            {
-                var start = context.camera.ScreenToWorldPoint(Vector3.forward * distanceFromCamera);
-                var end = context.camera.ScreenToWorldPoint(new Vector3(screenDistance, 0.0f, distanceFromCamera));
-                return CopySign(Vector3.Distance(start, end), screenDistance);
-            }
-            protected float CopySign(float x, float y)
-            {
-                if (x < 0.0f && y < 0.0f || x > 0.0f && y > 0.0f || x == 0.0f || y == 0.0f)
-                {
-                    return x;
-                }
-                else
-                {
-                    return -x;
-                }
             }
         }
     }

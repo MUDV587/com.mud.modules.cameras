@@ -16,42 +16,56 @@ namespace MUD.Modules.Cameras
             [NonSerialized]
             protected Vector3 _lastMousePosition;
 
-            public void Configure(Context context)
+            public void Clear(Context context)
             {
+                _lastMousePosition = context.mousePosition;
             }
             public void Process(Context context, ViewPlane viewPlane)
             {
                 if (!enabled)
                 {
+                    _lastMousePosition = context.mousePosition;
                     return;
                 }
 
-                if (Input.GetMouseButtonDown(1))
+                var rightButtonValid = context.IsMouseButtonValid(1);
+
+                if (Input.GetMouseButtonDown(1) && rightButtonValid)
                 {
-                    _lastMousePosition = Input.mousePosition;
+                    _lastMousePosition = context.mousePosition;
                 }
 
-                if (Input.GetMouseButton(1) && (Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt)))
+                var mouseButtonDown = Input.GetMouseButton(1);
+                var altPressed = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
+
+                if (mouseButtonDown && altPressed && rightButtonValid)
                 {
                     Handle(context, viewPlane);
 
-                    _lastMousePosition = Input.mousePosition;
+                    _lastMousePosition = context.mousePosition;
+                }
+                else if (mouseButtonDown && rightButtonValid)
+                {
+                    _lastMousePosition = context.mousePosition;
                 }
             }
             public void Handle(Context context, ViewPlane viewPlane)
             {
-                var delta = Input.mousePosition - _lastMousePosition;
-
+                var delta = context.mousePosition - _lastMousePosition;
                 if (viewPlane == ViewPlane.XY)
                 {
-                    context.transform.Rotate(0f, 0f, -delta.x * sensitivity, Space.Self);
-                    context.ApplyPivot();
-                    return;
+                    context.pitch = 0.0f;
+                    context.yaw -= delta.x * sensitivity;
+                    context.transform.rotation = Quaternion.Euler(0.0f, 0.0f, context.yaw);
+                }
+                else
+                {
+                    context.pitch = 90.0f;
+                    context.yaw += delta.x * sensitivity;
+                    context.transform.rotation = Quaternion.Euler(90.0f, context.yaw, 0.0f);
                 }
 
-                context.yaw += delta.x * sensitivity;
-                context.transform.localRotation = Quaternion.Euler(context.pitch, context.yaw, 0.0f);
-                context.Apply(true);
+                context.Apply();
             }
         }
     }

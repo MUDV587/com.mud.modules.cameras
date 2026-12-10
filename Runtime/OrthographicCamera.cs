@@ -7,206 +7,105 @@ namespace MUD.Modules.Cameras
     [Serializable]
     public partial class OrthographicCamera
     {
-        public enum ViewPlane
-        {
-            XY = 0,
-            XZ = 1,
-        }
+        [SerializeField]
+        protected Settings _defaultSettings;
 
         [SerializeField]
-        protected ViewPlane _viewPlane = ViewPlane.XY;
+        protected Settings _settings;
 
         public ViewPlane viewPlane
         {
-            get { return _viewPlane; }
-            set { _viewPlane = value; }
+            get => _settings.viewPlane;
+            set => _settings.viewPlane = value;
         }
 
-        [SerializeField]
-        protected Setting _settings;
-
         [NonSerialized]
-        public bool Valid = false;
-
-        [NonSerialized]
-        protected bool _captured = false;
+        public bool valid = false;
 
         [SerializeField]
         protected Pan _pan;
+        public Pan pan => _pan;
 
         [SerializeField]
         protected Orbit _orbit;
+        public Orbit orbit => _orbit;
 
         [SerializeField]
         protected Zoom _zoom;
+        public Zoom zoom => _zoom;
 
         [SerializeField]
         protected FlyingHammer _flyingHammer;
+        public FlyingHammer flyingHammer => _flyingHammer;
 
-        public bool HasSettings
-        {
-            get
-            {
-                return _captured;
-            }
-        }
+        public bool HasSettings => _settings != null;
 
-        public Setting GetSettings()
+        public Settings GetSettings()
         {
             return _settings;
         }
-        public void SetSettings(Setting settings)
+        public void SetSettings(Settings settings)
         {
             _settings = settings;
-            _captured = true;
-        }
-
-        public Pan PanModule
-        {
-            get
-            {
-                return _pan;
-            }
-        }
-        public Orbit OrbitModule
-        {
-            get
-            {
-                return _orbit;
-            }
-        }
-        public Zoom ZoomModule
-        {
-            get
-            {
-                return _zoom;
-            }
-        }
-        public FlyingHammer FlyingHammerModule
-        {
-            get
-            {
-                return _flyingHammer;
-            }
-        }
-
-        public void Configure(Context context)
-        {
-            EnsureModules();
-        }
-        public void EnsureCaptured(Context context)
-        {
-            if (_captured)
-            {
-                return;
-            }
-
-            _settings = new Setting();
-
-            context.Store(ref _settings);
-
-            _captured = true;
-        }
-        public void EnsureDefault()
-        {
-            if (_captured)
-            {
-                return;
-            }
-
-            _settings = DefaultSetting();
-
-            _captured = true;
         }
 
         public void Process(Context context)
         {
-            if (!Valid)
+            if (!valid)
             {
                 return;
             }
 
-            _pan.Process(context, _viewPlane);
-            _orbit.Process(context, _viewPlane);
-            _zoom.Process(context);
-            _flyingHammer.Process(context, _viewPlane);
+            // Orthographic navigation has no Constraints module; do not inherit a stale one.
+            context.constraints = null;
 
-            context.ApplyBaseElevation();
+            var plane = viewPlane;
+            _pan.Process(context, plane);
+            _orbit.Process(context, plane);
+            _zoom.Process(context);
+            _flyingHammer.Process(context, plane);
         }
 
         public void Store(Context context)
         {
-            if (_settings == null)
-            {
-                _settings = new Setting();
-            }
-
-            context.Store(ref _settings);
-            _settings.viewPlane = _viewPlane;
-
-            _captured = true;
+            context.Store(_settings);
         }
         public void Restore(Context context)
         {
-            EnsureCaptured(context);
-
             context.Restore(_settings);
-            _viewPlane = _settings.viewPlane;
-
-            context.ApplyPitchYaw();
+            ApplyPitchYaw(context, viewPlane);
         }
         public void RestoreDefaults(Context context)
         {
-            var defaults = DefaultSetting();
-            context.Restore(defaults);
+            _settings.viewPlane = _defaultSettings.viewPlane;
+            context.Restore(_defaultSettings);
+            ApplyPitchYaw(context, viewPlane);
 
-            if (_settings == null)
-            {
-                _settings = new Setting();
-            }
+            context.Store(_settings);
 
-            context.Store(ref _settings);
-            _settings.viewPlane = defaults.viewPlane;
-            _viewPlane = defaults.viewPlane;
-
-            _captured = true;
+            Clear(context);
         }
 
-        public static Setting DefaultSetting()
+        public static void ApplyPitchYaw(Context context, ViewPlane viewPlane)
         {
-            return new Setting()
+            var eulerAngles = context.transform.eulerAngles;
+            if (viewPlane == ViewPlane.XY)
             {
-                position = new Vector3(0.0f, 0.0f, -10.0f),
-                rotation = Vector3.zero,
-                pivot = Vector3.zero,
-                distance = 10.0f,
-                orthographic = true,
-                fieldOfView = 60.0f,
-                orthographicSize = 10.0f,
-                nearClipPlane = -500.0f,
-                farClipPlane = 500.0f,
-                viewPlane = ViewPlane.XY,
-            };
+                context.pitch = 0.0f;
+                context.yaw = Mathf.DeltaAngle(0.0f, eulerAngles.z);
+            }
+            else
+            {
+                context.pitch = 90.0f;
+                context.yaw = Mathf.DeltaAngle(0.0f, eulerAngles.y);
+            }
         }
-
-        protected void EnsureModules()
+        public void Clear(Context context)
         {
-            if (_pan == null)
-            {
-                _pan = new Pan();
-            }
-            if (_orbit == null)
-            {
-                _orbit = new Orbit();
-            }
-            if (_zoom == null)
-            {
-                _zoom = new Zoom();
-            }
-            if (_flyingHammer == null)
-            {
-                _flyingHammer = new FlyingHammer();
-            }
+            _pan.Clear(context);
+            _orbit.Clear(context);
+            _zoom.Clear(context);
+            _flyingHammer.Clear(context);
         }
     }
 }

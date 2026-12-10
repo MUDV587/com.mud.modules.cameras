@@ -8,118 +8,53 @@ namespace MUD.Modules.Cameras
     public partial class PerspectiveCamera
     {
         [SerializeField]
-        protected Setting _settings;
+        protected Settings _defaultSettings;
+
+        [SerializeField]
+        protected Settings _settings;
 
         [NonSerialized]
-        public bool Valid = false;
-
-        [NonSerialized]
-        protected bool _captured = false;
+        public bool valid = false;
 
         [SerializeField]
         protected Pan _pan;
+        public Pan pan => _pan;
 
         [SerializeField]
         protected Orbit _orbit;
+        public Orbit orbit => _orbit;
 
         [SerializeField]
         protected Zoom _zoom;
+        public Zoom zoom => _zoom;
 
         [SerializeField]
         protected FlyingHammer _flyingHammer;
+        public FlyingHammer flyingHammer => _flyingHammer;
 
         [SerializeField]
         protected Constraints _constraints;
+        public Constraints constraints => _constraints;
 
-        public bool HasSettings
-        {
-            get
-            {
-                return _captured;
-            }
-        }
+        public bool HasSettings => _settings != null;
 
-        public Setting GetSettings()
+        public Settings GetSettings()
         {
             return _settings;
         }
-        public void SetSettings(Setting settings)
+        public void SetSettings(Settings settings)
         {
             _settings = settings;
-            _captured = true;
-        }
-
-        public Pan PanModule
-        {
-            get
-            {
-                return _pan;
-            }
-        }
-        public Orbit OrbitModule
-        {
-            get
-            {
-                return _orbit;
-            }
-        }
-        public Zoom ZoomModule
-        {
-            get
-            {
-                return _zoom;
-            }
-        }
-        public FlyingHammer FlyingHammerModule
-        {
-            get
-            {
-                return _flyingHammer;
-            }
-        }
-
-        public Constraints ConstraintsModule
-        {
-            get
-            {
-                return _constraints;
-            }
         }
 
         public void Configure(Context context)
         {
-            EnsureModules();
-
             context.constraints = _constraints;
-        }
-        public void EnsureCaptured(Context context)
-        {
-            if (_captured)
-            {
-                return;
-            }
-
-            _settings = new Setting();
-
-            context.Store(ref _settings);
-
-            _captured = true;
-        }
-        public void EnsureDefault()
-        {
-            if (_captured)
-            {
-                return;
-            }
-
-            _settings = DefaultSetting();
-
-            _captured = true;
         }
 
         public void Process(Context context)
         {
-            if (!Valid)
+            if (!valid)
             {
                 return;
             }
@@ -130,81 +65,46 @@ namespace MUD.Modules.Cameras
             _orbit.Process(context);
             _zoom.Process(context);
             _flyingHammer.Process(context);
-
-            context.ApplyBaseElevation();
         }
 
         public void Store(Context context)
         {
-            if (_settings == null)
-            {
-                _settings = new Setting();
-            }
-
-            context.Store(ref _settings);
-
-            _captured = true;
+            context.Store(_settings);
         }
         public void Restore(Context context)
         {
-            EnsureCaptured(context);
-
             context.Restore(_settings);
-
-            context.ApplyPitchYaw();
+            ApplyPitchYaw(context);
         }
         public void RestoreDefaults(Context context)
         {
-            context.Restore(DefaultSetting());
+            context.Restore(_defaultSettings);
+            ApplyPitchYaw(context);
 
-            if (_settings == null)
-            {
-                _settings = new Setting();
-            }
+            context.Store(_settings);
 
-            context.Store(ref _settings);
-
-            _captured = true;
+            Clear(context);
         }
 
-        public static Setting DefaultSetting()
+        public static void ApplyPitchYaw(Context context)
         {
-            return new Setting()
+            var eulerAngles = context.transform.eulerAngles;
+            if (eulerAngles.z > 90.0f && eulerAngles.z < 270.0f)
             {
-                position = new Vector3(-10.0f, 8.0f, 10.0f),
-                rotation = new Vector3(28.0f, 138.0f, 0.0f),
-                pivot = Vector3.zero,
-                distance = 16.248f,
-                orthographic = false,
-                fieldOfView = 60.0f,
-                orthographicSize = 0.0f,
-                nearClipPlane = 0.3f,
-                farClipPlane = 1000.0f,
-            };
+                eulerAngles.x = 180.0f - eulerAngles.x;
+                eulerAngles.y += 180.0f;
+            }
+
+            context.pitch = Mathf.DeltaAngle(0.0f, eulerAngles.x);
+            context.yaw = Mathf.DeltaAngle(0.0f, eulerAngles.y);
         }
 
-        protected void EnsureModules()
+        public void Clear(Context context)
         {
-            if (_pan == null)
-            {
-                _pan = new Pan();
-            }
-            if (_orbit == null)
-            {
-                _orbit = new Orbit();
-            }
-            if (_zoom == null)
-            {
-                _zoom = new Zoom();
-            }
-            if (_flyingHammer == null)
-            {
-                _flyingHammer = new FlyingHammer();
-            }
-            if (_constraints == null)
-            {
-                _constraints = new Constraints();
-            }
+            _pan.Clear(context);
+            _orbit.Clear(context);
+            _zoom.Clear(context);
+            _flyingHammer.Clear(context);
         }
     }
 }

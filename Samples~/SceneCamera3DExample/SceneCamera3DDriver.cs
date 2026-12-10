@@ -6,223 +6,60 @@ namespace MUD.Modules.Cameras.Samples.Perspective3D
     public class SceneCamera3DDriver : CameraDriver
     {
         [SerializeField]
-        protected PerspectiveCamera _perspective = new PerspectiveCamera();
-
-        [SerializeField]
-        protected OrthographicCamera _orthographic = new OrthographicCamera();
+        protected PerspectiveCamera _perspective;
 
         [SerializeField]
         protected Focus _focus;
 
-        [SerializeField]
-        protected bool _orthographicMode = false;
-
-        protected bool _modeApplied = false;
-
-        protected override bool IsOrthographic
-        {
-            get
-            {
-                return _orthographicMode;
-            }
-        }
-
-        protected override void Awake()
-        {
-#if IOC_ENABLED
-            IOC.Register(this);
-#endif
-            if (_perspective == null)
-            {
-                _perspective = new PerspectiveCamera();
-            }
-            if (_orthographic == null)
-            {
-                _orthographic = new OrthographicCamera();
-            }
-            if (_focus == null)
-            {
-                _focus = new Focus();
-            }
-
-            base.Awake();
-        }
-        protected void OnDestroy()
-        {
-#if IOC_ENABLED
-            IOC.Unregister(this);
-#endif
-        }
+        protected override bool IsOrthographic => false;
 
         protected override void Configure(Context context)
         {
+            base.Configure(context);
+
             _perspective.Configure(context);
-            _orthographic.Configure(context);
-
-            if (_orthographicMode)
-            {
-                _perspective.EnsureDefault();
-                _orthographic.EnsureCaptured(context);
-            }
-            else
-            {
-                _perspective.EnsureCaptured(context);
-                _orthographic.EnsureDefault();
-            }
-
-            _modeApplied = false;
-
-            SetOrthographicMode(_orthographicMode);
+            _perspective.Restore(context);
+            ApplyProjection(context, _perspective.GetSettings());
+            _perspective.valid = true;
         }
 
         protected override void Process(Context context)
         {
-            if (_orthographicMode)
-            {
-                _orthographic.Process(context);
-            }
-            else
-            {
-                _perspective.Process(context);
-            }
+            _perspective.Process(context);
         }
         protected override void ProcessFocus(Context context)
         {
-            if (_focus != null)
-            {
-                _focus.Process(context);
-            }
+            _focus.Process(context);
         }
-
-        public bool IsOrthographicMode
+        protected override bool IsFocusing()
         {
-            get
-            {
-                return _orthographicMode;
-            }
+            return _focus.enabled && _focus.IsFocusing;
         }
-
-        public void SetOrthographicMode(bool orthographicMode)
+        protected override void ResetInputState()
         {
-            if (_context == null)
-            {
-                _orthographicMode = orthographicMode;
-
-                return;
-            }
-
-            if (_modeApplied && _orthographicMode == orthographicMode)
-            {
-                return;
-            }
-
-            if (_modeApplied)
-            {
-                if (_orthographicMode)
-                {
-                    _orthographic.Store(_context);
-                }
-                else
-                {
-                    _perspective.Store(_context);
-                }
-            }
-
-            _orthographicMode = orthographicMode;
-
-            if (_orthographicMode)
-            {
-                _orthographic.Restore(_context);
-
-                _perspective.Valid = false;
-                _orthographic.Valid = true;
-            }
-            else
-            {
-                _perspective.Restore(_context);
-
-                _orthographic.Valid = false;
-                _perspective.Valid = true;
-            }
-
-            _modeApplied = true;
+            _perspective.Clear(_context);
         }
-        public void SwitchTo(bool orthographic)
+        protected override void CancelFocus()
         {
-            SetOrthographicMode(orthographic);
-        }
-        public void Toggle()
-        {
-            SetOrthographicMode(!_orthographicMode);
+            _focus.Cancel();
         }
 
         public override void RestoreDefaults()
         {
-            if (_context == null)
-            {
-                return;
-            }
-
-            if (_orthographicMode)
-            {
-                _orthographic.RestoreDefaults(_context);
-            }
-            else
-            {
-                _perspective.RestoreDefaults(_context);
-            }
+            _perspective.RestoreDefaults(_context);
+            ApplyProjection(_context, _perspective.GetSettings());
+            _focus.Cancel();
+            ResetInput();
         }
 
-        public PerspectiveCamera GetPerspectiveCamera()
-        {
-            return _perspective;
-        }
-        public OrthographicCamera GetOrthographicCamera()
-        {
-            return _orthographic;
-        }
-        public Focus GetFocus()
-        {
-            return _focus;
-        }
+        public PerspectiveCamera GetPerspectiveCamera() => _perspective;
 
         #region Focus
-        public void FocusTo(Vector3 target)
-        {
-            if (_focus == null)
-            {
-                return;
-            }
-
-            _focus.FocusTo(_context, target);
-        }
-        public void FocusTo(Vector3 target, float distance)
-        {
-            if (_focus == null)
-            {
-                return;
-            }
-
-            _focus.FocusTo(_context, target, distance);
-        }
-        public void FocusTo(GameObject target)
-        {
-            if (_focus == null)
-            {
-                return;
-            }
-
-            _focus.FocusTo(_context, target);
-        }
-        public void FocusTo(Transform target)
-        {
-            if (_focus == null)
-            {
-                return;
-            }
-
-            _focus.FocusTo(_context, target);
-        }
+        public void FocusTo(Vector3 target) => _focus.FocusTo(_context, target);
+        public void FocusTo(Vector3 target, float distance) => _focus.FocusTo(_context, target, distance);
+        public void FocusTo(GameObject target) => _focus.FocusTo(_context, target);
+        public void FocusTo(Bounds target) => _focus.FocusTo(_context, target);
+        public void FocusTo(Transform target) => _focus.FocusTo(_context, target);
         #endregion
     }
 }

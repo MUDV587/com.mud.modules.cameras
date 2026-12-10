@@ -37,43 +37,54 @@ namespace MUD.Modules.Cameras
             [NonSerialized]
             protected Vector3 _lastMousePosition;
 
-            public void Configure(Context context)
+            public void Clear(Context context)
             {
+                _lastMousePosition = context.mousePosition;
             }
             public void Process(Context context)
             {
                 if (!enabled)
                 {
+                    _lastMousePosition = context.mousePosition;
                     return;
                 }
 
                 var scrollDelta = Input.mouseScrollDelta.y;
-                if (!Mathf.Approximately(scrollDelta, 0.0f))
+                if (!Mathf.Approximately(scrollDelta, 0.0f) && !context.IsPointerOverUI)
                 {
                     ApplyZoom(context, scrollDelta);
                 }
 
-                if (Input.GetMouseButtonDown(0))
+                var leftButtonValid = context.IsMouseButtonValid(0);
+
+                if (Input.GetMouseButtonDown(0) && leftButtonValid)
                 {
-                    _lastMousePosition = Input.mousePosition;
+                    _lastMousePosition = context.mousePosition;
                 }
 
-                if (Input.GetMouseButton(0) && (Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt)))
+                var mouseButtonDown = Input.GetMouseButton(0);
+                var altPressed = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
+
+                if (mouseButtonDown && altPressed && leftButtonValid)
                 {
-                    var delta = Input.mousePosition - _lastMousePosition;
-                    var notches = CalculateDragNotches(delta);
+                    var delta = context.mousePosition - _lastMousePosition;
+                    var notches = CalculateDragNotches(delta, context.camera.pixelHeight);
 
                     if (!Mathf.Approximately(notches, 0.0f))
                     {
                         ApplyZoom(context, notches);
                     }
 
-                    _lastMousePosition = Input.mousePosition;
+                    _lastMousePosition = context.mousePosition;
+                }
+                else if (mouseButtonDown && leftButtonValid)
+                {
+                    _lastMousePosition = context.mousePosition;
                 }
             }
             protected void ApplyZoom(Context context, float notches)
             {
-                var mouse = Input.mousePosition;
+                var mouse = context.mousePosition;
                 var depth = Mathf.Max(context.camera.nearClipPlane, 0.0f);
                 var zoomToCursor = anchor == Anchor.Cursor;
                 var before = zoomToCursor ? context.camera.ScreenToWorldPoint(new Vector3(mouse.x, mouse.y, depth)) : Vector3.zero;
@@ -102,10 +113,10 @@ namespace MUD.Modules.Cameras
                 context.transform.position += diff;
                 context.pivot += diff;
             }
-            protected float CalculateDragNotches(Vector3 delta)
+            protected float CalculateDragNotches(Vector3 delta, int renderedHeight)
             {
                 var pixels = Mathf.Abs(delta.x) > Mathf.Abs(delta.y) ? delta.x : delta.y;
-                var normalized = pixels / Mathf.Max(Screen.height, 1);
+                var normalized = pixels / Mathf.Max(renderedHeight, 1);
 
                 return normalized * dragSensitivity;
             }
